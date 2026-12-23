@@ -1,125 +1,78 @@
 # Lingua — Language Translation Tool
 
-A small, responsive Flask web app for translating text through Google Cloud Translation or MyMemory. It was built as a CodeAlpha Artificial Intelligence Internship Task 1 project. Translation requests are sent from the Flask server, so API keys and optional contact information stay out of browser code.
+Lingua is a responsive Flask translation workspace built for CodeAlpha Artificial Intelligence Internship Task 1. It translates text using Wikimedia's MinT machine translation service. No API key or Google Cloud billing is required.
 
 ## Objectives
 
-- Accept text and source/target language selections in a browser.
-- Request a real translation from an external translation service.
-- Return clear JSON responses and useful errors from a Python backend.
-- Demonstrate a polished responsive interface and beginner-readable structure.
+- Accept text and source and target languages in a browser.
+- Send text through a Flask backend to a real translation service.
+- Display results and handle invalid input and service failures clearly.
 
-## Technologies
+## Technologies and features
 
-Python, Flask, Requests, python-dotenv, HTML, CSS, JavaScript, and the Google Cloud Translation and MyMemory APIs.
+Python, Flask, Requests, python-dotenv, HTML, CSS and JavaScript.
 
-## Features
-
-- 30 language choices, including English, Hindi, Telugu, Tamil, French, Spanish, German, Japanese and more.
-- Translation through the server-side `/api/translate` endpoint.
-- Input validation, 5,000 character limit, network timeouts, and provider/API error handling.
-- Copy, browser text-to-speech, source/target swap, clear, character counter, loading state, and recent history stored locally in the browser.
-- Responsive layout for phones and desktops.
+- 30 language choices including English, Hindi, Telugu, Tamil, French, Spanish, German and Japanese.
+- Translation, swap, clear, character counter, loading indicator, copy and browser text-to-speech.
+- Recent history stored in the browser and a responsive layout.
+- Server-side validation and a 5,000-character input limit.
 
 ## Project structure
 
 ```text
-LanguageTranslationTool/
+Lingua/
 ├── app.py
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
 ├── README.md
 ├── run.bat
-├── templates/
-│   └── index.html
+├── templates/index.html
 └── static/
     ├── css/style.css
     └── js/script.js
 ```
 
-## Requirements
+## Run locally
 
-Install Python 3.14 (the project has been configured and verified with Python 3.14.6). A network connection is required to install packages and request translations. MyMemory offers a public free endpoint without a key, subject to its current usage policy, quotas, availability, and supported language pairs. This app reports provider errors instead of substituting sample translations.
+Install Python 3.14 and make sure the Windows Python launcher is available. On Windows, double-click `run.bat`. It creates a virtual environment, installs dependencies and opens the browser after Flask starts. Keep the Command Prompt window open.
 
-## Install and run locally
-
-On Windows, double-click `run.bat`. On first launch it finds Python 3.14 (`py -3.14`, or `python` as a fallback), creates a local `.venv`, installs `requirements.txt`, starts Flask, waits for the homepage to respond, and opens <http://127.0.0.1:5000> in your default browser. Keep the Command Prompt window open while using Lingua. The first launch needs internet access to install packages; later launches check the installed dependencies. If setup or startup fails, read the clear error message and traceback in that window.
-
-Alternatively, open a terminal in this project folder and run:
+Alternatively, run these commands in the project folder on Windows
 
 ```powershell
-python --version
-python -m venv .venv
+py -3.14 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe app.py
 ```
 
-Confirm the first command reports Python 3.14.x. If the Python launcher is installed and working, use `py -3.14` in the virtual environment command. `run.bat` uses the same Python 3.14 selection, creates `.venv`, and opens the browser automatically after the server responds. Press Ctrl+C in the Command Prompt window to stop Flask.
+Open http://127.0.0.1:5000. Press Ctrl+C to stop the server.
 
-## Translation API configuration
+On macOS or Linux, create the environment with `python3 -m venv .venv`, install with `.venv/bin/python -m pip install -r requirements.txt`, and start with `.venv/bin/python app.py`.
 
-For Google Cloud Translation, create a Google Cloud project, enable billing and the Cloud Translation API, and create an API key restricted to that API. Set the key in your local `.env` file or in the hosting service's environment settings.
+## Translation service and privacy
 
-```dotenv
-GOOGLE_CLOUD_TRANSLATION_API_KEY=your_key_here
-FLASK_DEBUG=false
-```
+The backend sends entered text and language codes to the [Wikimedia MinT test service](https://translate.wmcloud.org/). It uses open machine translation models. No credentials are needed. The public test instance is suitable for small demonstrations and has no uptime guarantee. Availability and translation quality can vary by language pair. Avoid entering private or sensitive text. The request disables MinT's optional cache flag, but external service processing is subject to Wikimedia's policies.
 
-Google Cloud charges for usage according to its pricing. Keep the key out of GitHub and browser code. See the [Google Cloud setup guide](https://cloud.google.com/translate/docs/setup) and [pricing](https://cloud.google.com/products/translate/pricing).
+See [MinT documentation](https://www.mediawiki.org/wiki/Content_translation/Machine_Translation/MinT) and the [API specification](https://translate.wmcloud.org/docs).
 
-When no Google key is configured, Lingua uses MyMemory's public endpoint. An optional contact email can identify requests to MyMemory and may increase the quota.
+## Test
 
-```dotenv
-MYMEMORY_CONTACT_EMAIL=you@example.com
-FLASK_DEBUG=false
-```
+Enter a short phrase, select two languages and click Translate. Try English to Hindi, Telugu or Tamil. Check Swap, Clear, Copy, Listen and recent history. Browser speech and clipboard availability depend on browser support.
 
-MyMemory may rate-limit requests from shared hosting addresses. When this happens, configure Google Cloud Translation as described above or wait for the provider's limit to reset. Never commit `.env`.
+The backend accepts JSON at `POST /api/translate` with `text`, `source` and `target` fields. Invalid inputs return HTTP 400. Service failures return 502, 504 or 429.
 
-## API behavior
+## Deploy
 
-Send JSON to `POST /api/translate`:
+On Render, connect the repository as a Python web service. Use `pip install -r requirements.txt` as the build command and `gunicorn --bind 0.0.0.0:$PORT app:app` as the start command. No translation key is required. Keep Flask debug mode off. A free host may sleep when inactive and external service availability is outside this project's control.
 
-```json
-{"text":"Good morning","source":"en","target":"hi"}
-```
-
-Success returns `translated_text`, `source`, and `target`. Invalid input returns HTTP 400. Rate limits return 429, and other provider or network failures return 502 or 504.
-
-## Manual checks
-
-With the server running, try a short English-to-Hindi or English-to-Spanish phrase, then switch the pair and translate again. Check blank input, identical languages, and a long input. Exercise Copy, Listen, Swap, Clear, and recent-history selection. The translation endpoint needs internet access; browser speech and clipboard availability depend on browser support and permissions. On a development machine, backend validation can also be checked with:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/api/translate -ContentType 'application/json' -Body '{"text":"Good morning","source":"en","target":"hi"}'
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/api/translate -ContentType 'application/json' -Body '{"text":" ","source":"en","target":"hi"}'
-```
-
-The second command should produce an HTTP 400 error. A live translation can only be verified when the provider and network are available.
-
-## Deployment
-
-Use a Python-capable host such as Render, Railway, or a small VPS. Push this folder to GitHub, configure the build command `pip install -r requirements.txt`, and start command `gunicorn --bind 0.0.0.0:$PORT app:app`. Set `GOOGLE_CLOUD_TRANSLATION_API_KEY` in the host's environment settings to use Google Cloud. Keep `FLASK_DEBUG=false` and never commit `.env`. Check the provider's current terms, quotas, and privacy requirements before making the app public.
+Optional local settings can be copied from `.env.example` to `.env`. Never commit `.env`.
 
 ## Screenshots
 
-Add a screenshot of the homepage here after running the application, for example `![Lingua homepage](docs/screenshot.png)`. No screenshot is included yet.
+Capture the running homepage and a successful translation to add to your internship submission.
 
 ## Future enhancements
 
-- Add a configurable paid translation provider with server-side credentials.
-- Add language auto-detection, rate limiting, and provider quota monitoring.
-- Add account-based synchronized history and automated backend tests.
-- Add accessibility and browser coverage checks across more devices.
-
-
-
-
-
-
-
-
-
-
-
+- Automated browser tests and more accessibility checks.
+- A self-hosted translation model for deployments with sufficient resources.
+- Language detection and improved support for provider outages.
