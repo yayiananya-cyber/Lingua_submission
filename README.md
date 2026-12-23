@@ -1,6 +1,6 @@
 # Lingua — Language Translation Tool
 
-A small, responsive Flask web app for translating text through the MyMemory Translation API. It was built as a CodeAlpha Artificial Intelligence Internship Task 1 project. Translation requests are sent from the Flask server, so provider details and optional contact information are never exposed in browser code.
+A small, responsive Flask web app for translating text through Google Cloud Translation or MyMemory. It was built as a CodeAlpha Artificial Intelligence Internship Task 1 project. Translation requests are sent from the Flask server, so API keys and optional contact information stay out of browser code.
 
 ## Objectives
 
@@ -11,7 +11,7 @@ A small, responsive Flask web app for translating text through the MyMemory Tran
 
 ## Technologies
 
-Python, Flask, Requests, python-dotenv, HTML, CSS, JavaScript, and the MyMemory Translation API.
+Python, Flask, Requests, python-dotenv, HTML, CSS, JavaScript, and the Google Cloud Translation and MyMemory APIs.
 
 ## Features
 
@@ -59,14 +59,23 @@ Confirm the first command reports Python 3.14.x. If the Python launcher is insta
 
 ## Translation API configuration
 
-No API key is required for MyMemory's public endpoint. For an optional contact email (used by MyMemory to identify requests and potentially grant a higher quota), open `.env` and set:
+For Google Cloud Translation, create a Google Cloud project, enable billing and the Cloud Translation API, and create an API key restricted to that API. Set the key in your local `.env` file or in the hosting service's environment settings.
+
+```dotenv
+GOOGLE_CLOUD_TRANSLATION_API_KEY=your_key_here
+FLASK_DEBUG=false
+```
+
+Google Cloud charges for usage according to its pricing. Keep the key out of GitHub and browser code. See the [Google Cloud setup guide](https://cloud.google.com/translate/docs/setup) and [pricing](https://cloud.google.com/products/translate/pricing).
+
+When no Google key is configured, Lingua uses MyMemory's public endpoint. An optional contact email can identify requests to MyMemory and may increase the quota.
 
 ```dotenv
 MYMEMORY_CONTACT_EMAIL=you@example.com
 FLASK_DEBUG=false
 ```
 
-MyMemory service limits and terms may change. For a commercial or higher-volume deployment, use a provider account with an appropriate paid plan and update the server-side request in `app.py`; keep any key in an environment variable and never add it to `static/js/script.js` or commit `.env`. Google Cloud Translation requires a Google Cloud project, billing, the Translation API enabled, and a service credential; it is not configured in this free-provider setup.
+MyMemory may rate-limit requests from shared hosting addresses. When this happens, configure Google Cloud Translation as described above or wait for the provider's limit to reset. Never commit `.env`.
 
 ## API behavior
 
@@ -76,7 +85,7 @@ Send JSON to `POST /api/translate`:
 {"text":"Good morning","source":"en","target":"hi"}
 ```
 
-Success returns `translated_text`, `source`, and `target`. Invalid input returns HTTP 400; provider/network failures return an appropriate 502 or 504 JSON error.
+Success returns `translated_text`, `source`, and `target`. Invalid input returns HTTP 400. Rate limits return 429, and other provider or network failures return 502 or 504.
 
 ## Manual checks
 
@@ -91,7 +100,7 @@ The second command should produce an HTTP 400 error. A live translation can only
 
 ## Deployment
 
-Use a Python-capable host such as Render, Railway, or a small VPS. Push this folder to GitHub, configure the build command `pip install -r requirements.txt`, and start command `gunicorn app:app`. Set `MYMEMORY_CONTACT_EMAIL` as a host environment variable. Keep `FLASK_DEBUG=false`; never commit `.env`. Check the provider's current terms, quotas, and privacy requirements before making the app public. For larger public use, configure a provider plan that supports the expected traffic and add rate limiting.
+Use a Python-capable host such as Render, Railway, or a small VPS. Push this folder to GitHub, configure the build command `pip install -r requirements.txt`, and start command `gunicorn --bind 0.0.0.0:$PORT app:app`. Set `GOOGLE_CLOUD_TRANSLATION_API_KEY` in the host's environment settings to use Google Cloud. Keep `FLASK_DEBUG=false` and never commit `.env`. Check the provider's current terms, quotas, and privacy requirements before making the app public.
 
 ## Screenshots
 
